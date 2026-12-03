@@ -24,7 +24,7 @@ class Study:
         level_of = registry.level_of
         self.metrics = [objective] + [c.metric for c in self.caps]
         keys = sorted({level_of(m) for m in self.metrics})
-        self.levels = {lv.key: lv for lv in registry.get(keys, allow_experimental)}
+        self.levels = {lv.key: lv for lv in registry.select(keys, allow_experimental)}
         self.guardrails = space.guardrails() if guardrails is None else guardrails
         self.grad = bool(getattr(space, "gradient", False)) and all(m in registry[level_of(m)].gradient
                                                                     for m in self.metrics)

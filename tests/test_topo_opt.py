@@ -130,10 +130,10 @@ def test_registry_refuses_catalogue_and_experimental():
     reg = Registry([ToyLevel(), exp, cat], order=["T", "E", "C"])
     assert list(reg) == ["T", "E", "C"] and reg.level_of("e") == "E"
     with pytest.raises(ValueError, match="cannot score"):
-        reg.get(["C"])
+        reg.select(["C"])
     with pytest.raises(ValueError, match="experimental"):
-        reg.get(["E"])
-    assert reg.get(["E"], allow_experimental=True)[0].key == "E"
+        reg.select(["E"])
+    assert reg.select(["E"], allow_experimental=True)[0].key == "E"
     with pytest.raises(ValueError, match="unknown metric"):
         reg.level_of("nope")
 

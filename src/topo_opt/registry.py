@@ -1,14 +1,15 @@
 """The levels a study can use: one registry per application, filled with Level objects in order of fidelity.
 
     reg = Registry([Geometry(), Rules(), SteadyFlow(), ...])
-    reg.get(["L0", "L2"])            # the scorable ones; catalogue entries and (unless allowed) experimental refused
+    reg.select(["L0", "L2"])         # the scorable ones; catalogue entries and (unless allowed) experimental refused
     reg.level_of("pressure_bar")     # which level computes a metric
 """
 from __future__ import annotations
 
 
 class Registry(dict):
-    """{key: Level} in the order given, with the metric -> level map."""
+    """{key: Level} in the order given, with the metric -> level map. A dict, so dict.get keeps its meaning; select()
+    is the checked lookup."""
 
     def __init__(self, levels=(), order=None):
         lv = {x.key: x for x in levels}
@@ -19,7 +20,7 @@ class Registry(dict):
     def metric_level(self):
         return {m: k for k, lv in self.items() for m in lv.metrics}
 
-    def get(self, keys, allow_experimental=False):
+    def select(self, keys, allow_experimental=False):
         """The levels named, refusing catalogue entries and (unless allowed) experimental ones, with the reason."""
         out = []
         for k in keys:
