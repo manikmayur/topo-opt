@@ -33,6 +33,8 @@ def parse_cap(s):
         return Cap(m, float(f), REF_ALIASES[ref])
     if rhs in REF_ALIASES:
         return Cap(m, 1.0, REF_ALIASES[rhs])
+    if not np.isfinite(float(rhs)):
+        raise ValueError(f"cap {s!r}: the limit must be a finite number")
     return Cap(m, float(rhs), "abs", float(rhs))
 
 

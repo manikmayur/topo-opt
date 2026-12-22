@@ -55,6 +55,9 @@ class Study:
         for c in self.caps:
             if c.ref != "abs":
                 c.value = c.factor * self.refs[c.ref][self.registry.level_of(c.metric)][c.metric]
+            if not np.isfinite(c.value):
+                raise ValueError(f"cap on {c.metric}: its limit is {c.value} ({c.factor:g} x {c.ref}); give a finite "
+                                 "value, or a reference design this metric can score")
         for c in self.caps:
             self.log(f"[cap] {c.label()}")
         return self.refs
@@ -82,9 +85,12 @@ class Study:
                         J = self.space.jacobian(x)
                     grads = {m: sum(J[f].T @ g for f, g in res[self.registry.level_of(m)]["_grad"][m].items())
                              for m in self.metrics}
+                gv = (np.concatenate([np.atleast_1d(g.values(x)) for g in self.guardrails]) if self.guardrails
+                      else np.zeros(0))
+                self._require_finite(vals, grads, gv)
             except (ValueError, RuntimeError) as e:
                 ok, err, vals, grads, res = False, str(e), {m: np.nan for m in self.metrics}, None, {}
-        gv = np.concatenate([np.atleast_1d(g.values(x)) for g in self.guardrails]) if self.guardrails else np.zeros(0)
+                gv = np.zeros(0)
         excess = max([(vals[c.metric] - c.value) / max(abs(c.value), 1e-12) for c in self.caps]
                      + [float(gv.max(initial=-1.0))] + [0.0]) if ok else np.inf
         feas = ok and excess <= FEAS_TOL
@@ -105,6 +111,16 @@ class Study:
         out = (rec, grads)
         self._cache = (key, out)
         return out
+
+    @staticmethod
+    def _require_finite(vals, grads, gv):
+        """A NaN or infinite metric, gradient or guardrail fails the evaluation: every comparison with NaN is false, so
+        it would otherwise pass as feasible and, once the best, never be replaced."""
+        bad = [f"{m} = {v}" for m, v in vals.items() if not np.isfinite(v)]
+        bad += [f"gradient of {m}" for m, g in (grads or {}).items() if not np.all(np.isfinite(g))]
+        bad += ["a guardrail"] if not np.all(np.isfinite(gv)) else []
+        if bad:
+            raise ValueError("not finite: " + ", ".join(bad))
 
     def record(self):
         return dict(objective=self.objective, metrics=self.metrics, levels=list(self.levels), gradient=self.grad,

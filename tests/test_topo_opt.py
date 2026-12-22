@@ -151,3 +151,42 @@ def test_enumerate_ranks_candidates(toy):
     st = Study(ToyCase(), SetSpace(), "f", registry=toy)
     out, ranked = enum_.run(st, ["T"], rank_by="f")
     assert ranked == ["near", "reference: base", "far"] and out["near"]["status"] == "scored"
+
+
+def _scripted(values, caps):
+    """A Study whose evaluations return the given metric dicts in turn."""
+    import contextlib
+    from types import SimpleNamespace as NS
+
+    from topo_opt.optim.study import Study
+
+    class TM:
+        def __call__(self, *_):
+            return contextlib.nullcontext()
+
+        def snapshot(self):
+            return {}
+
+        def since(self, _):
+            return {}
+    it = iter(values)
+    s = Study.__new__(Study)
+    s.__dict__.update(_cache=(None, None), case=NS(tm=TM()), space=NS(to_design=lambda x, n: None), levels=["L"],
+                      grad=False, metrics=["f", "a", "b"], registry=NS(level_of=lambda m: "L"), guardrails=[], hist=[],
+                      best={}, objective="f", log=lambda *_: None, caps=[parse_cap(c) for c in caps])
+    s.score = lambda *a, **k: ({"L": next(it)}, None, None)
+    return s
+
+
+def test_a_nan_metric_is_never_feasible_nor_the_best():
+    nan = float("nan")
+    s = _scripted([dict(f=nan, a=0, b=0), dict(f=1.0, a=0, b=nan), dict(f=2.0, a=0, b=0)], ["a<=1", "b<=1"])
+    recs = [s.evaluate([float(i)])[0] for i in range(3)]
+    assert [r["feasible"] for r in recs] == [False, False, True] and "not finite: f" in recs[0]["error"]
+    assert s.best["f"] == 2.0
+
+
+def test_a_cap_needs_a_finite_limit():
+    for bad in ("a<=nan", "a<=inf"):
+        with pytest.raises(ValueError, match="finite"):
+            parse_cap(bad)

@@ -3,6 +3,8 @@ as the like-for-like reference, and rank the scored ones by a metric. A case may
 summary() (recorded with the scores)."""
 from __future__ import annotations
 
+import math
+
 
 def run(study, levels, rank_by=None):
     out = {}
@@ -24,6 +26,7 @@ def run(study, levels, rank_by=None):
                                                     if not m.startswith("_")))
     if rank_by:
         lv = study.registry.level_of(rank_by)
-        ranked = sorted((v["scores"][lv][rank_by], k) for k, v in out.items() if v["status"] == "scored")
+        ranked = sorted((v["scores"][lv][rank_by], k) for k, v in out.items()
+                        if v["status"] == "scored" and math.isfinite(v["scores"][lv][rank_by]))   # NaN has no rank
         return out, [k for _, k in ranked]
     return out, None
