@@ -8,7 +8,7 @@ import math
 
 def run(study, levels, rank_by=None):
     out = {}
-    base = study.case.baseline()
+    base = getattr(study.space, "reference", study.case.baseline)()     # a space may bring its own like-for-like one
     for nm, d in [("reference: " + base.name, base)] + [(n, d) for n, d, _ in study.space.candidates()]:
         if d is None:
             out[nm] = dict(status="rejected", why=study.space.items[nm][1])

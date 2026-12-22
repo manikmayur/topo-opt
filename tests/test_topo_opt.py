@@ -190,3 +190,13 @@ def test_a_cap_needs_a_finite_limit():
     for bad in ("a<=nan", "a<=inf"):
         with pytest.raises(ValueError, match="finite"):
             parse_cap(bad)
+
+
+def test_enumerate_uses_the_spaces_own_reference(toy):
+    sp = ToySpace()
+    sp.candidates = lambda: []
+    seen = Design("like for like", dict(ToyCase().baseline().fields))
+    sp.reference = lambda: seen
+    st = Study(ToyCase(), sp, "f", registry=toy)
+    out, _ = enum_.run(st, list(st.levels), "f")
+    assert list(out) == ["reference: like for like"]
